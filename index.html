@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<!-- Achtergrondverwijdering gebruikt @imgly/background-removal 1.7.0 onder de AGPL-3.0 licentie. -->
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Sportplaatjes foto editor</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --panel: #ffffff;
+      --ink: #111827;
+      --muted: #667085;
+      --line: #dfe5ee;
+      --accent: #ff5a36;
+      --accent-dark: #df3f20;
+      --success: #15803d;
+      --danger: #b42318;
+      --radius: 20px;
+      --shadow: 0 18px 50px rgba(17, 24, 39, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(255, 90, 54, 0.10), transparent 34rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled,
+    input:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .app-shell {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 26px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 15px;
+      background: var(--ink);
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      box-shadow: 0 10px 25px rgba(17, 24, 39, 0.18);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.75rem);
+      letter-spacing: -0.035em;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border: 1px solid #bbdfc6;
+      border-radius: 999px;
+      background: #effbf2;
+      color: #176b36;
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .privacy-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22a447;
+      box-shadow: 0 0 0 4px rgba(34, 164, 71, 0.12);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel,
+    .stage-panel {
+      border: 1px solid rgba(223, 229, 238, 0.85);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 20px;
+    }
+
+    .control-section + .control-section {
+      margin-top: 22px;
+      padding-top: 21px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: -0.015em;
+    }
+
+    .step {
+      display: grid;
+      width: 26px;
+      height: 26px;
+      place-items: center;
+      border-radius: 9px;
+      background: #f2f4f7;
+      color: #475467;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button,
+    .upload-button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 750;
+      text-decoration: none;
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+
+    .button:hover:not(:disabled),
+    .upload-button:hover {
+      transform: translateY(-1px);
+      border-color: #b9c2d0;
+      background: #fafbfc;
+    }
+
+    .button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .button.primary:hover:not(:disabled) {
+      border-color: var(--accent-dark);
+      background: var(--accent-dark);
+    }
+
+    .button.secondary-dark {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .button.small {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+    }
+
+    .button.full {
+      width: 100%;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .original-preview {
+      display: none;
+      width: 100%;
+      height: 104px;
+      margin-top: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #f4f6f8;
+    }
+
+    .original-preview.visible {
+      display: block;
+    }
+
+    .original-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .status-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #d7e2f3;
+      border-radius: 13px;
+      background: #f5f8fd;
+    }
+
+    .status-box.visible {
+      display: block;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #344054;
+      font-size: 0.84rem;
+    }
+
+    .status-row strong {
+      color: var(--ink);
+    }
+
+    .progress-track {
+      height: 7px;
+      margin-top: 9px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e3e8f0;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width 180ms ease;
+    }
+
+    .hint,
+    .fineprint {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.81rem;
+      line-height: 1.45;
+    }
+
+    .background-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .background-option {
+      position: relative;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .background-option.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.12);
+    }
+
+    .background-option.checker {
+      background-color: #fff;
+      background-image:
+        linear-gradient(45deg, #d9dde5 25%, transparent 25%),
+        linear-gradient(-45deg, #d9dde5 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d9dde5 75%),
+        linear-gradient(-45deg, transparent 75%, #d9dde5 75%);
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-size: 16px 16px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .color-row label {
+      flex: 1;
+      color: #344054;
+      font-size: 0.84rem;
+      font-weight: 650;
+    }
+
+    .color-row input[type="color"] {
+      width: 54px;
+      height: 38px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 58px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .range-value {
+      padding: 7px 8px;
+      border-radius: 9px;
+      background: #f2f4f7;
+      color: #344054;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 750;
+    }
+
+    .download-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stage-panel {
+      min-width: 0;
+      padding: 20px;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stage-toolbar h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .stage-toolbar span {
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: min(100%, 760px);
+      aspect-ratio: 1;
+      margin: 0 auto;
+      overflow: hidden;
+      border-radius: 18px;
+      background-color: #fff;
+      background-image:
+        linear-gradient(45deg, #dfe3ea 25%, transparent 25%),
+        linear-gradient(-45deg, #dfe3ea 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #dfe3ea 75%),
+        linear-gradient(-45deg, transparent 75%, #dfe3ea 75%);
+      background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+      background-size: 36px 36px;
+      box-shadow: inset 0 0 0 1px rgba(17, 24, 39, 0.08);
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      pointer-events: none;
+    }
+
+    .empty-state.hidden {
+      display: none;
+    }
+
+    .empty-card {
+      width: min(390px, 90%);
+      padding: 28px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.90);
+      box-shadow: 0 18px 55px rgba(17, 24, 39, 0.14);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .empty-icon {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 13px;
+      place-items: center;
+      border-radius: 18px;
+      background: #fff0ec;
+      color: var(--accent);
+      font-size: 1.75rem;
+    }
+
+    .empty-card h3 {
+      margin: 0 0 7px;
+      font-size: 1.18rem;
+    }
+
+    .empty-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .stage-help {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.81rem;
+    }
+
+    .stage-help span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .error-message {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border: 1px solid #f0b9b4;
+      border-radius: 12px;
+      background: #fff4f2;
+      color: var(--danger);
+      font-size: 0.83rem;
+      line-height: 1.45;
+    }
+
+    .error-message.visible {
+      display: block;
+    }
+
+    .footer-note {
+      margin: 18px auto 0;
+      color: #7a8494;
+      text-align: center;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        order: 2;
+      }
+
+      .stage-panel {
+        order: 1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        width: min(100% - 18px, 1280px);
+        padding-top: 14px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .privacy-pill {
+        align-self: flex-start;
+      }
+
+      .panel,
+      .stage-panel {
+        padding: 15px;
+        border-radius: 16px;
+      }
+
+      .upload-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .stage-help {
+        flex-wrap: wrap;
+        gap: 8px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">SP</div>
+        <div>
+          <h1>Sportplaatjes foto editor</h1>
+          <p>Maak een sporter vrijstaand en plaats een nieuwe achtergrond.</p>
+        </div>
+      </div>
+      <div class="privacy-pill">
+        <span class="privacy-dot"></span>
+        Foto blijft op dit apparaat
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel">
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Kies een foto</h2>
+            <span class="step">1</span>
+          </div>
+
+          <div class="upload-grid">
+            <label class="upload-button" for="photoInput">
+              <span>📁</span>
+              Foto kiezen
+            </label>
+            <label class="upload-button" for="cameraInput">
+              <span>📷</span>
+              Selfie maken
+            </label>
+          </div>
+
+          <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp">
+          <input id="cameraInput" type="file" accept="image/*" capture="user">
+
+          <div id="originalPreview" class="original-preview">
+            <img id="originalImage" alt="Originele foto">
+          </div>
+
+          <div id="statusBox" class="status-box" aria-live="polite">
+            <div class="status-row">
+              <strong id="statusText">Foto voorbereiden</strong>
+              <span id="statusPercent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-bar"></div>
+            </div>
+          </div>
+
+          <div id="errorMessage" class="error-message"></div>
+          <p class="hint">De eerste uitsnede duurt langer omdat het AI model eenmalig wordt geladen.</p>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Kies een achtergrond</h2>
+            <span class="step">2</span>
+          </div>
+
+          <div class="background-options" id="backgroundOptions">
+            <button class="background-option checker active" type="button" data-mode="transparent" title="Transparant" aria-label="Transparante achtergrond"></button>
+            <button class="background-option" type="button" data-mode="color" data-color="#ffffff" title="Wit" aria-label="Witte achtergrond" style="background:#ffffff"></button>
+            <button class="background-option" type="button" data-mode="color" data-color="#111827" title="Donker" aria-label="Donkere achtergrond" style="background:#111827"></button>
+            <button class="background-option" type="button" data-mode="color" data-color="#2f6df6" title="Blauw" aria-label="Blauwe achtergrond" style="background:#2f6df6"></button>
+            <button class="background-option" type="button" data-mode="color" data-color="#e11d48" title="Rood" aria-label="Rode achtergrond" style="background:#e11d48"></button>
+            <button class="background-option" type="button" data-mode="gradient" data-gradient="sunset" title="Oranje verloop" aria-label="Oranje verloop" style="background:linear-gradient(135deg,#ff7a18,#af002d 80%)"></button>
+            <button class="background-option" type="button" data-mode="gradient" data-gradient="stadium" title="Groen verloop" aria-label="Groen verloop" style="background:linear-gradient(135deg,#0f5132,#35b873)"></button>
+            <label class="background-option" for="backgroundInput" title="Eigen afbeelding" aria-label="Eigen achtergrond kiezen" style="display:grid;place-items:center;background:#f2f4f7;font-size:1.35rem;cursor:pointer">＋</label>
+          </div>
+
+          <input id="backgroundInput" type="file" accept="image/jpeg,image/png,image/webp">
+
+          <div class="color-row">
+            <label for="customColor">Eigen achtergrondkleur</label>
+            <input id="customColor" type="color" value="#f2b705" disabled>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Pas de sporter aan</h2>
+            <span class="step">3</span>
+          </div>
+
+          <div class="range-row">
+            <input id="scaleRange" type="range" min="45" max="190" value="100" disabled aria-label="Grootte van de sporter">
+            <div id="scaleValue" class="range-value">100%</div>
+          </div>
+
+          <button id="resetButton" class="button small full" type="button" disabled style="margin-top:12px">Positie herstellen</button>
+          <p class="hint">Sleep de sporter direct in het voorbeeld. Gebruik het muiswiel of de schuifregelaar om te vergroten.</p>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Bewaar het resultaat</h2>
+            <span class="step">4</span>
+          </div>
+
+          <div class="download-grid">
+            <button id="downloadPng" class="button primary full" type="button" disabled>Download als PNG</button>
+            <button id="downloadJpg" class="button secondary-dark full" type="button" disabled>Download als JPG</button>
+          </div>
+          <p class="fineprint">PNG bewaart transparantie. JPG gebruikt wit wanneer geen achtergrond is gekozen.</p>
+        </section>
+      </aside>
+
+      <section class="stage-panel">
+        <div class="stage-toolbar">
+          <h2>Voorbeeld</h2>
+          <span>Vierkant formaat van 1080 bij 1080 pixels</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="editorCanvas" width="1080" height="1080" aria-label="Voorbeeld van het sportplaatje"></canvas>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-card">
+              <div class="empty-icon">⚽</div>
+              <h3>Begin met een foto</h3>
+              <p>Kies een duidelijke foto waarop de sporter goed zichtbaar is. De achtergrond wordt automatisch verwijderd.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-help">
+          <span>↔ Slepen om te verplaatsen</span>
+          <span>＋ Muiswiel om te schalen</span>
+          <span>⬇ Download als afbeelding</span>
+        </div>
+      </section>
+    </main>
+
+    <p class="footer-note">Prototype voor lokaal gebruik in de browser. De AI code en het model worden bij de eerste verwerking via internet geladen.</p>
+  </div>
+
+  <script type="module">
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+
+    const photoInput = document.getElementById('photoInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const backgroundInput = document.getElementById('backgroundInput');
+    const originalPreview = document.getElementById('originalPreview');
+    const originalImage = document.getElementById('originalImage');
+    const emptyState = document.getElementById('emptyState');
+    const statusBox = document.getElementById('statusBox');
+    const statusText = document.getElementById('statusText');
+    const statusPercent = document.getElementById('statusPercent');
+    const progressBar = document.getElementById('progressBar');
+    const errorMessage = document.getElementById('errorMessage');
+    const scaleRange = document.getElementById('scaleRange');
+    const scaleValue = document.getElementById('scaleValue');
+    const resetButton = document.getElementById('resetButton');
+    const downloadPng = document.getElementById('downloadPng');
+    const downloadJpg = document.getElementById('downloadJpg');
+    const customColor = document.getElementById('customColor');
+    const backgroundOptions = document.getElementById('backgroundOptions');
+
+    const state = {
+      removeBackground: null,
+      originalUrl: null,
+      foregroundUrl: null,
+      foregroundImage: null,
+      visibleBounds: null,
+      backgroundImage: null,
+      backgroundUrl: null,
+      backgroundMode: 'transparent',
+      backgroundColor: '#ffffff',
+      gradient: 'sunset',
+      person: {
+        x: 0,
+        y: 0,
+        scale: 1,
+        baseScale: 1
+      },
+      busy: false,
+      dragging: false,
+      pointerId: null,
+      lastPointer: { x: 0, y: 0 }
+    };
+
+    const gradients = {
+      sunset: ['#ff7a18', '#af002d'],
+      stadium: ['#0f5132', '#35b873']
+    };
+
+    function setStatus(text, percent = 0, visible = true) {
+      statusText.textContent = text;
+      const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+      statusPercent.textContent = `${safePercent}%`;
+      progressBar.style.width = `${safePercent}%`;
+      statusBox.classList.toggle('visible', visible);
+    }
+
+    function showError(message = '') {
+      errorMessage.textContent = message;
+      errorMessage.classList.toggle('visible', Boolean(message));
+    }
+
+    function setBusy(busy) {
+      state.busy = busy;
+      photoInput.disabled = busy;
+      cameraInput.disabled = busy;
+      backgroundInput.disabled = busy;
+      scaleRange.disabled = busy || !state.foregroundImage;
+      resetButton.disabled = busy || !state.foregroundImage;
+      downloadPng.disabled = busy || !state.foregroundImage;
+      downloadJpg.disabled = busy || !state.foregroundImage;
+    }
+
+    async function loadBackgroundRemovalLibrary() {
+      if (state.removeBackground) return state.removeBackground;
+
+      setStatus('AI code laden', 5, true);
+
+      const sources = [
+        'https://esm.sh/@imgly/background-removal@1.7.0?bundle',
+        'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm'
+      ];
+
+      let lastError = null;
+      for (const source of sources) {
+        try {
+          const module = await import(source);
+          const removeFunction = module.default || module.removeBackground || module.imglyRemoveBackground;
+          if (typeof removeFunction !== 'function') {
+            throw new Error('Geen bruikbare achtergrondfunctie gevonden.');
+          }
+          state.removeBackground = removeFunction;
+          return state.removeBackground;
+        } catch (error) {
+          lastError = error;
+          console.warn('CDN kon niet worden geladen, volgende bron wordt geprobeerd.', error);
+        }
+      }
+
+      throw lastError || new Error('De AI code kon niet worden geladen.');
+    }
+
+    function loadImageFromUrl(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('De afbeelding kon niet worden gelezen.'));
+        image.src = url;
+      });
+    }
+
+    function canvasToBlob(targetCanvas, type, quality) {
+      return new Promise((resolve, reject) => {
+        targetCanvas.toBlob(blob => {
+          if (blob) resolve(blob);
+          else reject(new Error('De afbeelding kon niet worden gemaakt.'));
+        }, type, quality);
+      });
+    }
+
+    async function preparePhoto(file, maxDimension = 2000) {
+      const sourceUrl = URL.createObjectURL(file);
+      const image = await loadImageFromUrl(sourceUrl);
+      const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+
+      if (longestSide <= maxDimension) {
+        URL.revokeObjectURL(sourceUrl);
+        return file;
+      }
+
+      const ratio = maxDimension / longestSide;
+      const width = Math.max(1, Math.round(image.naturalWidth * ratio));
+      const height = Math.max(1, Math.round(image.naturalHeight * ratio));
+      const resizeCanvas = document.createElement('canvas');
+      resizeCanvas.width = width;
+      resizeCanvas.height = height;
+      const resizeContext = resizeCanvas.getContext('2d');
+      resizeContext.drawImage(image, 0, 0, width, height);
+      URL.revokeObjectURL(sourceUrl);
+
+      return canvasToBlob(resizeCanvas, 'image/jpeg', 0.92);
+    }
+
+    async function findVisibleBounds(image) {
+      const maxSampleSize = 900;
+      const sampleScale = Math.min(1, maxSampleSize / Math.max(image.naturalWidth, image.naturalHeight));
+      const width = Math.max(1, Math.round(image.naturalWidth * sampleScale));
+      const height = Math.max(1, Math.round(image.naturalHeight * sampleScale));
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = width;
+      sampleCanvas.height = height;
+      const sampleContext = sampleCanvas.getContext('2d', { willReadFrequently: true });
+      sampleContext.drawImage(image, 0, 0, width, height);
+      const pixels = sampleContext.getImageData(0, 0, width, height).data;
+
+      let minX = width;
+      let minY = height;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const alpha = pixels[(y * width + x) * 4 + 3];
+          if (alpha > 12) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+
+      if (maxX < minX || maxY < minY) {
+        return { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight };
+      }
+
+      const inverseScale = 1 / sampleScale;
+      return {
+        x: minX * inverseScale,
+        y: minY * inverseScale,
+        width: (maxX - minX + 1) * inverseScale,
+        height: (maxY - minY + 1) * inverseScale
+      };
+    }
+
+    function resetPerson() {
+      if (!state.foregroundImage || !state.visibleBounds) return;
+
+      const bounds = state.visibleBounds;
+      const targetHeight = canvas.height * 0.88;
+      const targetWidth = canvas.width * 0.88;
+      const scale = Math.min(targetHeight / bounds.height, targetWidth / bounds.width);
+      const visibleCenterX = bounds.x + bounds.width / 2;
+      const visibleBottomY = bounds.y + bounds.height;
+
+      state.person.baseScale = scale;
+      state.person.scale = scale;
+      state.person.x = canvas.width / 2 - visibleCenterX * scale;
+      state.person.y = canvas.height * 0.97 - visibleBottomY * scale;
+      scaleRange.value = '100';
+      scaleValue.textContent = '100%';
+      draw();
+    }
+
+    function setScaleMultiplier(multiplier, anchorX = null, anchorY = null) {
+      if (!state.foregroundImage || !state.visibleBounds) return;
+
+      const bounds = state.visibleBounds;
+      const oldScale = state.person.scale;
+      const newScale = state.person.baseScale * multiplier;
+      const oldAnchorX = anchorX ?? (state.person.x + (bounds.x + bounds.width / 2) * oldScale);
+      const oldAnchorY = anchorY ?? (state.person.y + (bounds.y + bounds.height / 2) * oldScale);
+      const imageAnchorX = (oldAnchorX - state.person.x) / oldScale;
+      const imageAnchorY = (oldAnchorY - state.person.y) / oldScale;
+
+      state.person.scale = newScale;
+      state.person.x = oldAnchorX - imageAnchorX * newScale;
+      state.person.y = oldAnchorY - imageAnchorY * newScale;
+      draw();
+    }
+
+    function drawCover(targetContext, image, width, height) {
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const drawWidth = image.naturalWidth * scale;
+      const drawHeight = image.naturalHeight * scale;
+      const x = (width - drawWidth) / 2;
+      const y = (height - drawHeight) / 2;
+      targetContext.drawImage(image, x, y, drawWidth, drawHeight);
+    }
+
+    function render(targetContext, width, height, forceWhiteBackground = false) {
+      targetContext.clearRect(0, 0, width, height);
+
+      if (state.backgroundMode === 'transparent') {
+        if (forceWhiteBackground) {
+          targetContext.fillStyle = '#ffffff';
+          targetContext.fillRect(0, 0, width, height);
+        }
+      } else if (state.backgroundMode === 'color') {
+        targetContext.fillStyle = state.backgroundColor;
+        targetContext.fillRect(0, 0, width, height);
+      } else if (state.backgroundMode === 'gradient') {
+        const colors = gradients[state.gradient] || gradients.sunset;
+        const gradient = targetContext.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, colors[0]);
+        gradient.addColorStop(1, colors[1]);
+        targetContext.fillStyle = gradient;
+        targetContext.fillRect(0, 0, width, height);
+      } else if (state.backgroundMode === 'image' && state.backgroundImage) {
+        drawCover(targetContext, state.backgroundImage, width, height);
+      }
+
+      if (state.foregroundImage) {
+        const outputScaleX = width / canvas.width;
+        const outputScaleY = height / canvas.height;
+        const imageWidth = state.foregroundImage.naturalWidth * state.person.scale * outputScaleX;
+        const imageHeight = state.foregroundImage.naturalHeight * state.person.scale * outputScaleY;
+        const x = state.person.x * outputScaleX;
+        const y = state.person.y * outputScaleY;
+        targetContext.drawImage(state.foregroundImage, x, y, imageWidth, imageHeight);
+      }
+    }
+
+    function draw() {
+      render(ctx, canvas.width, canvas.height, false);
+    }
+
+    async function handlePhoto(file) {
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showError('Kies een geldige JPG, PNG of WebP afbeelding.');
+        return;
+      }
+
+      showError();
+      setBusy(true);
+      setStatus('Foto voorbereiden', 2, true);
+
+      if (state.originalUrl) URL.revokeObjectURL(state.originalUrl);
+      state.originalUrl = URL.createObjectURL(file);
+      originalImage.src = state.originalUrl;
+      originalPreview.classList.add('visible');
+
+      try {
+        const preparedPhoto = await preparePhoto(file);
+        setStatus('AI code laden', 8, true);
+        const removeBackground = await loadBackgroundRemovalLibrary();
+
+        let highestProgress = 10;
+        const resultBlob = await removeBackground(preparedPhoto, {
+          model: 'isnet_quint8',
+          device: navigator.gpu ? 'gpu' : 'cpu',
+          proxyToWorker: false,
+          output: {
+            format: 'image/png',
+            quality: 1,
+            type: 'foreground'
+          },
+          progress: (key, current, total) => {
+            if (!total) return;
+            const resourceProgress = current / total;
+            highestProgress = Math.max(highestProgress, 10 + resourceProgress * 72);
+            const label = key && String(key).toLowerCase().includes('model') ? 'AI model laden' : 'AI onderdelen laden';
+            setStatus(label, highestProgress, true);
+          }
+        });
+
+        setStatus('Sporter uitsnijden', 88, true);
+
+        if (state.foregroundUrl) URL.revokeObjectURL(state.foregroundUrl);
+        state.foregroundUrl = URL.createObjectURL(resultBlob);
+        state.foregroundImage = await loadImageFromUrl(state.foregroundUrl);
+        state.visibleBounds = await findVisibleBounds(state.foregroundImage);
+
+        emptyState.classList.add('hidden');
+        resetPerson();
+        setStatus('Klaar', 100, true);
+        window.setTimeout(() => setStatus('', 0, false), 1100);
+      } catch (error) {
+        console.error(error);
+        const localFileHint = location.protocol === 'file:'
+          ? ' Open het bestand eventueel via een lokale webserver.'
+          : '';
+        showError(`Het vrijstaand maken is niet gelukt. Controleer de internetverbinding en probeer een JPG of PNG.${localFileHint}`);
+        setStatus('', 0, false);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setActiveBackgroundButton(activeButton) {
+      backgroundOptions.querySelectorAll('.background-option').forEach(button => {
+        button.classList.toggle('active', button === activeButton);
+      });
+    }
+
+    async function handleBackground(file) {
+      if (!file) return;
+
+      try {
+        if (state.backgroundUrl) URL.revokeObjectURL(state.backgroundUrl);
+        state.backgroundUrl = URL.createObjectURL(file);
+        state.backgroundImage = await loadImageFromUrl(state.backgroundUrl);
+        state.backgroundMode = 'image';
+        customColor.disabled = true;
+        setActiveBackgroundButton(document.querySelector(`label[for="backgroundInput"]`));
+        draw();
+      } catch (error) {
+        console.error(error);
+        showError('De gekozen achtergrond kon niet worden geopend.');
+      }
+    }
+
+    function getCanvasPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * (canvas.width / rect.width),
+        y: (event.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function exportImage(type) {
+      if (!state.foregroundImage) return;
+
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 1080;
+      exportCanvas.height = 1080;
+      const exportContext = exportCanvas.getContext('2d', { alpha: true });
+      const isJpeg = type === 'image/jpeg';
+      render(exportContext, exportCanvas.width, exportCanvas.height, isJpeg);
+      const blob = await canvasToBlob(exportCanvas, type, isJpeg ? 0.94 : 1);
+      downloadBlob(blob, isJpeg ? 'sportplaatje.jpg' : 'sportplaatje.png');
+    }
+
+    photoInput.addEventListener('change', event => handlePhoto(event.target.files[0]));
+    cameraInput.addEventListener('change', event => handlePhoto(event.target.files[0]));
+    backgroundInput.addEventListener('change', event => handleBackground(event.target.files[0]));
+
+    backgroundOptions.addEventListener('click', event => {
+      const button = event.target.closest('button.background-option');
+      if (!button) return;
+
+      const mode = button.dataset.mode;
+      state.backgroundMode = mode;
+      customColor.disabled = mode !== 'color';
+
+      if (mode === 'color') {
+        state.backgroundColor = button.dataset.color;
+        customColor.value = state.backgroundColor;
+      }
+
+      if (mode === 'gradient') {
+        state.gradient = button.dataset.gradient;
+      }
+
+      setActiveBackgroundButton(button);
+      draw();
+    });
+
+    customColor.addEventListener('input', event => {
+      state.backgroundMode = 'color';
+      state.backgroundColor = event.target.value;
+      backgroundOptions.querySelectorAll('.background-option').forEach(button => button.classList.remove('active'));
+      draw();
+    });
+
+    scaleRange.addEventListener('input', event => {
+      const percent = Number(event.target.value);
+      scaleValue.textContent = `${percent}%`;
+      setScaleMultiplier(percent / 100);
+    });
+
+    resetButton.addEventListener('click', resetPerson);
+    downloadPng.addEventListener('click', () => exportImage('image/png'));
+    downloadJpg.addEventListener('click', () => exportImage('image/jpeg'));
+
+    canvas.addEventListener('pointerdown', event => {
+      if (!state.foregroundImage || state.busy) return;
+      state.dragging = true;
+      state.pointerId = event.pointerId;
+      state.lastPointer = getCanvasPoint(event);
+      canvas.setPointerCapture(event.pointerId);
+      canvas.classList.add('dragging');
+    });
+
+    canvas.addEventListener('pointermove', event => {
+      if (!state.dragging || event.pointerId !== state.pointerId) return;
+      const point = getCanvasPoint(event);
+      state.person.x += point.x - state.lastPointer.x;
+      state.person.y += point.y - state.lastPointer.y;
+      state.lastPointer = point;
+      draw();
+    });
+
+    function stopDragging(event) {
+      if (event.pointerId !== state.pointerId) return;
+      state.dragging = false;
+      state.pointerId = null;
+      canvas.classList.remove('dragging');
+    }
+
+    canvas.addEventListener('pointerup', stopDragging);
+    canvas.addEventListener('pointercancel', stopDragging);
+
+    canvas.addEventListener('wheel', event => {
+      if (!state.foregroundImage || state.busy) return;
+      event.preventDefault();
+      const point = getCanvasPoint(event);
+      const currentPercent = Number(scaleRange.value);
+      const nextPercent = Math.max(45, Math.min(190, currentPercent + (event.deltaY < 0 ? 4 : -4)));
+      scaleRange.value = String(nextPercent);
+      scaleValue.textContent = `${nextPercent}%`;
+      setScaleMultiplier(nextPercent / 100, point.x, point.y);
+    }, { passive: false });
+
+    draw();
+  </script>
+</body>
+</html>
